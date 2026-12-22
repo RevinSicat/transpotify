@@ -182,11 +182,11 @@ class _HomePageState extends ConsumerState<HomePage> {
 }
 
 class HomeScheduleCard extends ConsumerWidget {
-  const HomeScheduleCard({
-    required this.schedule,
-    required this.isCurrentCommute,
-    required this.hasOtherActiveCommute,
-    required this.onCommutePressed
+  const HomeScheduleCard({super.key,
+      required this.schedule,
+      required this.isCurrentCommute,
+      required this.hasOtherActiveCommute,
+      required this.onCommutePressed
   });
 
   final ScheduleWithSegments schedule;
@@ -278,7 +278,7 @@ class HomeScheduleCard extends ConsumerWidget {
 }
 
 class CommuteMetrics extends ConsumerWidget {
-  const CommuteMetrics({required this.schedule});
+  const CommuteMetrics({super.key, required this.schedule});
 
   final ScheduleWithSegments schedule;
 

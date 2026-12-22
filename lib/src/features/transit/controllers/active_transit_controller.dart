@@ -1,15 +1,59 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/database_providers.dart';
 import '../../../core/database/transit/dao/transit_dao.dart';
+import '../../../core/notifications/active_commute_notification_service.dart';
 
 /// Read side: the active commute with its segments, or null when idle.
 /// Re-emits automatically whenever the log or any segment changes.
 final activeTransitProvider = StreamProvider<TransitLogWithSegments?>(
   (ref) => ref.watch(transitDaoProvider).watchActiveLogWithSegments(),
 );
+
+/// Coordinates the active commute stream with the persistent notification service.
+final activeCommuteNotificationCoordinatorProvider = Provider<void>((ref) {
+  final notifService = ref.watch(activeCommuteNotificationServiceProvider);
+  final db = ref.watch(appDatabaseProvider);
+  final scheduleDao = ref.watch(scheduleDaoProvider);
+
+  notifService.setDatabase(db);
+
+  AppLifecycleListener? lifecycleListener;
+  try {
+    lifecycleListener = AppLifecycleListener(
+      onResume: () {
+        notifService.notifyDatabaseUpdated();
+      },
+    );
+    ref.onDispose(lifecycleListener.dispose);
+  } catch (_) {}
+
+  ref.listen<AsyncValue<TransitLogWithSegments?>>(
+    activeTransitProvider,
+    (previous, next) {
+      next.whenData((transit) async {
+        if (transit == null) {
+          await notifService.cancelNotification();
+        } else {
+          String? scheduleName;
+          if (transit.log.scheduleId != null) {
+            final schedule = await scheduleDao
+                .getScheduleWithSegments(transit.log.scheduleId!);
+            scheduleName = schedule?.schedule.name;
+          }
+          await notifService.showOrUpdateNotification(
+            transit: transit,
+            scheduleName: scheduleName
+          );
+        }
+      });
+    },
+    fireImmediately: true,
+  );
+});
 
 /// Write side: state transitions. The provider's own state is the status of
 /// the last action (loading / error / data) so the UI can disable buttons and
