@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import '../common/theme/app_theme.dart';
 import '../common/theme/app_colors.dart';
 import '../common/widgets/status_badge.dart';
 import '../core/database/database.dart';
@@ -8,6 +8,7 @@ import '../core/database/transit/transit_status.dart';
 import '../features/transit/controllers/transit_history_provider.dart';
 
 enum CommuteHistoryAction { adjustStartTime, deleteCommute }
+
 enum HistorySegmentAction { editBoardTime, editAlightTime }
 
 class TransitLogsPage extends ConsumerWidget {
@@ -31,7 +32,7 @@ class TransitLogsPage extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => HistoryError(
           message: 'Could not load commute history: $error',
-          onRetry: () => ref.invalidate(transitHistoryProvider)
+          onRetry: () => ref.invalidate(transitHistoryProvider),
         ),
         data: (entries) {
           if (entries.isEmpty) return const NoHistory();
@@ -42,12 +43,12 @@ class TransitLogsPage extends ConsumerWidget {
               padding: const EdgeInsets.all(16),
               children: [
                 for (final group in groups.entries)
-                  DateGroup(date: group.key, entries: group.value)
-              ]
-            )
+                  DateGroup(date: group.key, entries: group.value),
+              ],
+            ),
           );
-        }
-      )
+        },
+      ),
     );
   }
 
@@ -81,16 +82,16 @@ class DateGroup extends StatelessWidget {
           title: Text(
             formatDate(date),
             style: Theme.of(context).textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w700),
+                ?.copyWith(fontWeight: AppFontWeights.bold),
           ),
           subtitle: Text(
-            '${entries.length} ${entries.length == 1 ? 'commute' : 'commutes'}'
+            '${entries.length} ${entries.length == 1 ? 'commute' : 'commutes'}',
           ),
           children: [
-            for (final entry in entries) CommuteHistoryTile(entry: entry)
-          ]
-        )
-      )
+            for (final entry in entries) CommuteHistoryTile(entry: entry),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -114,7 +115,7 @@ class CommuteHistoryTile extends ConsumerWidget {
       title: Text(
         entry.scheduleName ?? 'Deleted schedule',
         maxLines: 1,
-        overflow: TextOverflow.ellipsis
+        overflow: TextOverflow.ellipsis,
       ),
       subtitle: Padding(
         padding: const EdgeInsets.only(top: 4),
@@ -126,7 +127,7 @@ class CommuteHistoryTile extends ConsumerWidget {
             TimeBadge(
               label: 'Started ${formatTime(log.startedAt)}',
               backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-              foregroundColor: Theme.of(context).colorScheme.onPrimaryContainer
+              foregroundColor: Theme.of(context).colorScheme.onPrimaryContainer,
             ),
             Text(
               '· ${labelStatus(log.status)}'
@@ -134,9 +135,9 @@ class CommuteHistoryTile extends ConsumerWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.bodySmall,
-            )
-          ]
-        )
+            ),
+          ],
+        ),
       ),
       trailing: PopupMenuButton<CommuteHistoryAction>(
         icon: const Icon(Icons.more_vert, size: 20),
@@ -145,18 +146,10 @@ class CommuteHistoryTile extends ConsumerWidget {
         onSelected: (action) {
           switch (action) {
             case CommuteHistoryAction.adjustStartTime:
-              adjustCommuteStartTime(
-                context: context,
-                ref: ref,
-                log: log
-              );
+              adjustCommuteStartTime(context: context, ref: ref, log: log);
               break;
             case CommuteHistoryAction.deleteCommute:
-              confirmDeleteCommute(
-                context: context,
-                ref: ref,
-                entry: entry
-              );
+              confirmDeleteCommute(context: context, ref: ref, entry: entry);
               break;
           }
         },
@@ -166,8 +159,8 @@ class CommuteHistoryTile extends ConsumerWidget {
             child: ListTile(
               leading: Icon(Icons.access_time),
               title: Text('Adjust start time'),
-              contentPadding: EdgeInsets.zero
-            )
+              contentPadding: EdgeInsets.zero,
+            ),
           ),
           PopupMenuItem(
             value: CommuteHistoryAction.deleteCommute,
@@ -178,12 +171,12 @@ class CommuteHistoryTile extends ConsumerWidget {
               ),
               title: Text(
                 'Delete commute',
-                style: TextStyle(color: Theme.of(context).colorScheme.error)
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
-              contentPadding: EdgeInsets.zero
-            )
-          )
-        ]
+              contentPadding: EdgeInsets.zero,
+            ),
+          ),
+        ],
       ),
       children: entry.segments.isEmpty
           ? const [
@@ -191,28 +184,28 @@ class CommuteHistoryTile extends ConsumerWidget {
                 padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: Text('No segment details were saved.')
-                )
-              )
+                  child: Text('No segment details were saved.'),
+                ),
+              ),
             ]
           : [
               for (final segment in entry.segments)
-                HistorySegmentRow(segment: segment)
-            ]
+                HistorySegmentRow(segment: segment),
+            ],
     );
   }
 
   Future<void> adjustCommuteStartTime({
     required BuildContext context,
     required WidgetRef ref,
-    required TransitLog log
+    required TransitLog log,
   }) async {
     final initialDateTime = log.startedAt;
     final initialTime = TimeOfDay.fromDateTime(initialDateTime);
 
     final picked = await showTimePicker(
       context: context,
-      initialTime: initialTime
+      initialTime: initialTime,
     );
     if (picked == null || !context.mounted) return;
 
@@ -221,7 +214,7 @@ class CommuteHistoryTile extends ConsumerWidget {
       initialDateTime.month,
       initialDateTime.day,
       picked.hour,
-      picked.minute
+      picked.minute,
     );
 
     try {
@@ -230,9 +223,8 @@ class CommuteHistoryTile extends ConsumerWidget {
           .updateCommuteStartedAt(log.id, newDateTime);
     } catch (error) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.toString()))
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.toString())));
       }
     }
   }
@@ -248,23 +240,23 @@ class CommuteHistoryTile extends ConsumerWidget {
       builder: (context) => AlertDialog(
         title: const Text('Delete commute history?'),
         content: Text(
-          'Delete the history for "$scheduleName" on ${formatDate(entry.log.startedAt)}? This action cannot be undone.'
+          'Delete the history for "$scheduleName" on ${formatDate(entry.log.startedAt)}? This action cannot be undone.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel')
+            child: const Text('Cancel'),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: Theme.of(context).colorScheme.error,
-              foregroundColor: Theme.of(context).colorScheme.onError
+              foregroundColor: Theme.of(context).colorScheme.onError,
             ),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete')
-          )
-        ]
-      )
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
     );
     if (confirmed != true || !context.mounted) return;
 
@@ -274,24 +266,20 @@ class CommuteHistoryTile extends ConsumerWidget {
           .deleteCommute(entry.log.id);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Commute history deleted'))
+          const SnackBar(content: Text('Commute history deleted')),
         );
       }
     } catch (error) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.toString()))
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.toString())));
       }
     }
   }
 }
 
 class HistorySegmentRow extends ConsumerWidget {
-  const HistorySegmentRow({
-    super.key,
-    required this.segment
-  });
+  const HistorySegmentRow({super.key, required this.segment});
 
   final TransitHistorySegment segment;
 
@@ -312,7 +300,7 @@ class HistorySegmentRow extends ConsumerWidget {
       SegmentLogStatus.completed => colorScheme.primary,
       SegmentLogStatus.inTransit => colorScheme.tertiary,
       SegmentLogStatus.skipped => colorScheme.outline,
-      _ => colorScheme.outlineVariant
+      _ => colorScheme.outlineVariant,
     };
 
     String durationText;
@@ -335,12 +323,8 @@ class HistorySegmentRow extends ConsumerWidget {
           SizedBox(
             height: 24,
             child: Center(
-              child: Icon(
-                Icons.circle,
-                size: 9,
-                color: circleColor
-              )
-            )
+              child: Icon(Icons.circle, size: 9, color: circleColor),
+            ),
           ),
           const SizedBox(width: 10),
           // Col 2: Content details across 4 rows
@@ -357,7 +341,10 @@ class HistorySegmentRow extends ConsumerWidget {
                       Icon(
                         AppColors.transportModeIcon(log.transportMode),
                         size: 16,
-                        color: AppColors.transportModeColor(log.transportMode)
+                        color: AppColors.transportModeColor(
+                          log.transportMode,
+                          Theme.of(context).colorScheme,
+                        ),
                       ),
                       const SizedBox(width: 6),
                       Expanded(
@@ -366,8 +353,8 @@ class HistorySegmentRow extends ConsumerWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(fontWeight: FontWeight.w600)
-                        )
+                              ?.copyWith(fontWeight: AppFontWeights.semiBold),
+                        ),
                       ),
                       if (hasMenu)
                         PopupMenuButton<HistorySegmentAction>(
@@ -381,7 +368,7 @@ class HistorySegmentRow extends ConsumerWidget {
                                   context: context,
                                   ref: ref,
                                   segmentLog: log,
-                                  isBoard: true
+                                  isBoard: true,
                                 );
                                 break;
                               case HistorySegmentAction.editAlightTime:
@@ -389,7 +376,7 @@ class HistorySegmentRow extends ConsumerWidget {
                                   context: context,
                                   ref: ref,
                                   segmentLog: log,
-                                  isBoard: false
+                                  isBoard: false,
                                 );
                                 break;
                             }
@@ -401,8 +388,8 @@ class HistorySegmentRow extends ConsumerWidget {
                                 child: ListTile(
                                   leading: Icon(Icons.access_time),
                                   title: Text('Adjust board time'),
-                                  contentPadding: EdgeInsets.zero
-                                )
+                                  contentPadding: EdgeInsets.zero,
+                                ),
                               ),
                             if (alightedAt != null)
                               const PopupMenuItem(
@@ -410,21 +397,20 @@ class HistorySegmentRow extends ConsumerWidget {
                                 child: ListTile(
                                   leading: Icon(Icons.access_time_filled),
                                   title: Text('Adjust alight time'),
-                                  contentPadding: EdgeInsets.zero
-                                )
-                              )
-                          ]
-                        )
-                    ]
-                  )
+                                  contentPadding: EdgeInsets.zero,
+                                ),
+                              ),
+                          ],
+                        ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 3),
                 // Row 2 Col 2: transit status word, transit type
                 Text(
                   '${labelStatus(log.status)} · ${labelMode(log.transportMode)}',
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant
-                  )
+                  style: Theme.of(context).textTheme.labelSmall
+                      ?.copyWith(color: colorScheme.onSurfaceVariant),
                 ),
                 const SizedBox(height: 3),
                 // Row 3 Col 2: actual time, estimated time
@@ -433,10 +419,9 @@ class HistorySegmentRow extends ConsumerWidget {
                     Expanded(
                       child: Text(
                         durationText,
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant
-                        )
-                      )
+                        style: Theme.of(context).textTheme.labelSmall
+                            ?.copyWith(color: colorScheme.onSurfaceVariant),
+                      ),
                     ),
                     if (comparison != null)
                       Text(
@@ -447,23 +432,21 @@ class HistorySegmentRow extends ConsumerWidget {
                           color: comparison <= 0
                               ? colorScheme.primary
                               : colorScheme.error,
-                          fontWeight: FontWeight.w600
-                        )
-                      )
-                  ]
+                          fontWeight: AppFontWeights.semiBold,
+                        ),
+                      ),
+                  ],
                 ),
                 // Row 4 Col 2: board and alighted time in a single badge
                 if (boardedAt != null || alightedAt != null) ...[
                   const SizedBox(height: 6),
-                  TimeBadge(
-                    label: formatBoardAlight(boardedAt, alightedAt)
-                  )
-                ]
-              ]
-            )
-          )
-        ]
-      )
+                  TimeBadge(label: formatBoardAlight(boardedAt, alightedAt)),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -471,7 +454,7 @@ class HistorySegmentRow extends ConsumerWidget {
     required BuildContext context,
     required WidgetRef ref,
     required TransitSegmentLog segmentLog,
-    required bool isBoard
+    required bool isBoard,
   }) async {
     final current = isBoard ? segmentLog.boardedAt : segmentLog.alightedAt;
     final initialDateTime = current ?? DateTime.now();
@@ -479,7 +462,7 @@ class HistorySegmentRow extends ConsumerWidget {
 
     final picked = await showTimePicker(
       context: context,
-      initialTime: initialTime
+      initialTime: initialTime,
     );
     if (picked == null || !context.mounted) return;
 
@@ -488,7 +471,7 @@ class HistorySegmentRow extends ConsumerWidget {
       initialDateTime.month,
       initialDateTime.day,
       picked.hour,
-      picked.minute
+      picked.minute,
     );
 
     try {
@@ -497,13 +480,12 @@ class HistorySegmentRow extends ConsumerWidget {
           .updateSegmentTimestamps(
             segmentLog.id,
             boardedAt: isBoard ? newDateTime : null,
-            alightedAt: !isBoard ? newDateTime : null
+            alightedAt: !isBoard ? newDateTime : null,
           );
     } catch (error) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.toString()))
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.toString())));
       }
     }
   }
@@ -524,13 +506,13 @@ class NoHistory extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               'No commute history yet',
-              style: Theme.of(context).textTheme.titleLarge
+              style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 8),
-            const Text('Completed and cancelled commutes will appear here.')
-          ]
-        )
-      )
+            const Text('Completed and cancelled commutes will appear here.'),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -551,15 +533,16 @@ class HistoryError extends StatelessWidget {
           children: [
             Text(message, textAlign: TextAlign.center),
             const SizedBox(height: 12),
-            OutlinedButton(onPressed: onRetry, child: const Text('Retry'))
-          ]
-        )
-      )
+            OutlinedButton(onPressed: onRetry, child: const Text('Retry')),
+          ],
+        ),
+      ),
     );
   }
 }
 
-String labelMode(String mode) => mode.isEmpty ? 'Other' : '${mode[0].toUpperCase()}${mode.substring(1)}';
+String labelMode(String mode) =>
+    mode.isEmpty ? 'Other' : '${mode[0].toUpperCase()}${mode.substring(1)}';
 
 String labelStatus(String status) {
   if (status.isEmpty) return 'Unknown';

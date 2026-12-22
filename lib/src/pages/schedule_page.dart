@@ -2,7 +2,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
+import '../common/theme/app_theme.dart';
 import '../common/utils/common_utilities.dart';
 import '../common/widgets/schedule_card.dart';
 import '../core/database/database.dart';
@@ -302,7 +302,7 @@ class _ScheduleEditorSheetState extends ConsumerState<_ScheduleEditorSheet> {
                   Text(
                     widget.initial == null ? 'New schedule' : 'Edit schedule',
                     style: Theme.of(context).textTheme.headlineSmall
-                        ?.copyWith(fontWeight: FontWeight.w700),
+                        ?.copyWith(fontWeight: AppFontWeights.bold),
                   ),
                   const SizedBox(height: 18),
                   TextFormField(

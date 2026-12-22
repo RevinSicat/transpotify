@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
 import '../utils/common_utilities.dart';
 import '../../core/database/schedule/dao/schedule_dao.dart';
 
@@ -88,7 +89,7 @@ class ScheduleCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700
+                      fontWeight: AppFontWeights.bold
                     )
                   )
                 )
@@ -102,7 +103,7 @@ class ScheduleCard extends StatelessWidget {
                 Text(
                   averageText,
                   style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700
+                    fontWeight: AppFontWeights.bold
                   )
                 ),
                 Flexible(
@@ -117,7 +118,7 @@ class ScheduleCard extends StatelessWidget {
                         color: average == null
                             ? colors.onSurfaceVariant
                             : colors.primary,
-                        fontWeight: FontWeight.w600
+                        fontWeight: AppFontWeights.semiBold
                       )
                     )
                   )
@@ -134,7 +135,7 @@ class ScheduleCard extends StatelessWidget {
                 Text(
                   formatTime(data.targetStartTime),
                   style: theme.textTheme.bodyLarge?.copyWith(
-                    fontWeight: FontWeight.w600
+                    fontWeight: AppFontWeights.semiBold
                   )
                 ),
                 const SizedBox(width: 8),
@@ -147,7 +148,7 @@ class ScheduleCard extends StatelessWidget {
                 Text(
                   formatTime(data.targetArrivalTime),
                   style: theme.textTheme.bodyLarge?.copyWith(
-                    fontWeight: FontWeight.w600
+                    fontWeight: AppFontWeights.semiBold
                   )
                 )
               ]
@@ -237,7 +238,7 @@ class ScheduleStatusBadge extends StatelessWidget {
       child: Text(
         isActive ? 'Active' : 'Inactive',
         style: Theme.of(context).textTheme.labelMedium
-            ?.copyWith(color: foreground, fontWeight: FontWeight.w600)
+            ?.copyWith(color: foreground, fontWeight: AppFontWeights.semiBold)
       )
     );
   }
@@ -272,7 +273,7 @@ class CommuteSummary extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.labelLarge?.copyWith(
-              fontWeight: FontWeight.w700
+              fontWeight: AppFontWeights.bold
             )
           ),
           const SizedBox(height: 3),
@@ -334,7 +335,7 @@ class DayBadge extends StatelessWidget {
           color: isScheduled
               ? colors.onPrimaryContainer
               : colors.onSurfaceVariant,
-          fontWeight: FontWeight.bold
+          fontWeight: AppFontWeights.bold
         )
       )
     );

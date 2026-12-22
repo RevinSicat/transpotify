@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
+import '../common/theme/app_theme.dart';
 import '../common/theme/app_colors.dart';
 import '../common/widgets/status_badge.dart';
 import '../core/database/database.dart';
@@ -11,6 +11,7 @@ import '../features/transit/controllers/active_transit_controller.dart';
 import '../features/transit/controllers/transit_history_provider.dart';
 
 enum ActiveCommuteMenuAction { adjustStartTime, reset, cancel }
+
 enum SegmentAction { undoBoard, resetSegment, editBoardTime, editAlightTime }
 
 class ActiveTransitPage extends ConsumerWidget {
@@ -31,12 +32,7 @@ class ActiveTransitPage extends ConsumerWidget {
                 final log = activeTransit.asData!.value!.log;
                 switch (action) {
                   case ActiveCommuteMenuAction.adjustStartTime:
-                    adjustCommuteStartTime(
-                      context,
-                      ref,
-                      log.id,
-                      log.startedAt
-                    );
+                    adjustCommuteStartTime(context, ref, log.id, log.startedAt);
                     break;
                   case ActiveCommuteMenuAction.reset:
                     resetCommute(context, ref, log.id);
@@ -52,28 +48,28 @@ class ActiveTransitPage extends ConsumerWidget {
                   child: ListTile(
                     leading: Icon(Icons.access_time),
                     title: Text('Adjust start time'),
-                    contentPadding: EdgeInsets.zero
-                  )
+                    contentPadding: EdgeInsets.zero,
+                  ),
                 ),
                 const PopupMenuItem(
                   value: ActiveCommuteMenuAction.reset,
                   child: ListTile(
                     leading: Icon(Icons.restart_alt),
                     title: Text('Reset commute'),
-                    contentPadding: EdgeInsets.zero
-                  )
+                    contentPadding: EdgeInsets.zero,
+                  ),
                 ),
                 const PopupMenuItem(
                   value: ActiveCommuteMenuAction.cancel,
                   child: ListTile(
                     leading: Icon(Icons.close),
                     title: Text('Cancel commute'),
-                    contentPadding: EdgeInsets.zero
-                  )
-                )
-              ]
-            )
-        ]
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+              ],
+            ),
+        ],
       ),
       body: activeTransit.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -84,7 +80,7 @@ class ActiveTransitPage extends ConsumerWidget {
           final pendingOrInTransit = transit.segments.where(
             (segment) =>
                 segment.status == SegmentLogStatus.pending ||
-                segment.status == SegmentLogStatus.inTransit
+                segment.status == SegmentLogStatus.inTransit,
           );
           final current = pendingOrInTransit.isEmpty
               ? null
@@ -98,7 +94,7 @@ class ActiveTransitPage extends ConsumerWidget {
               CommuteHeader(
                 scheduleId: transit.log.scheduleId,
                 startedAt: transit.log.startedAt,
-                segments: transit.segments.length
+                segments: transit.segments.length,
               ),
               const SizedBox(height: 18),
               if (current != null) ...[
@@ -111,7 +107,7 @@ class ActiveTransitPage extends ConsumerWidget {
                       children: [
                         Text(
                           isBoarding ? 'Next segment' : 'Currently in transit',
-                          style: Theme.of(context).textTheme.labelLarge
+                          style: Theme.of(context).textTheme.labelLarge,
                         ),
                         const SizedBox(height: 8),
                         Text(
@@ -119,12 +115,12 @@ class ActiveTransitPage extends ConsumerWidget {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.headlineSmall
-                              ?.copyWith(fontWeight: FontWeight.w700)
+                              ?.copyWith(fontWeight: AppFontWeights.bold),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           labelMode(current.transportMode),
-                          style: Theme.of(context).textTheme.bodyMedium
+                          style: Theme.of(context).textTheme.bodyMedium,
                         ),
                         const SizedBox(height: 16),
                         FilledButton.icon(
@@ -143,20 +139,20 @@ class ActiveTransitPage extends ConsumerWidget {
                                         activeTransitControllerProvider
                                             .notifier,
                                       )
-                                      .boardSegment(current.id)
+                                      .boardSegment(current.id),
                           ),
                           icon: Icon(
                             isAlighting
                                 ? Icons.flag_outlined
                                 : AppColors.transportModeIcon(
                                     current.transportMode,
-                                  )
+                                  ),
                           ),
                           label: Text(
                             isAlighting
                                 ? 'Alight ${labelMode(current.transportMode)}'
-                                : 'Board ${labelMode(current.transportMode)}'
-                          )
+                                : 'Board ${labelMode(current.transportMode)}',
+                          ),
                         ),
                         if (isAlighting) ...[
                           const SizedBox(height: 8),
@@ -164,13 +160,15 @@ class ActiveTransitPage extends ConsumerWidget {
                             onPressed: () => runAction(
                               context,
                               ref,
-                              () => ref.read(
-                                  activeTransitControllerProvider.notifier
-                              ).undoBoardSegment(current.id)
+                              () => ref
+                                  .read(
+                                    activeTransitControllerProvider.notifier,
+                                  )
+                                  .undoBoardSegment(current.id),
                             ),
                             icon: const Icon(Icons.undo),
-                            label: const Text('Undo board')
-                          )
+                            label: const Text('Undo board'),
+                          ),
                         ],
                         if (isBoarding) ...[
                           const SizedBox(height: 8),
@@ -178,17 +176,19 @@ class ActiveTransitPage extends ConsumerWidget {
                             onPressed: () => runAction(
                               context,
                               ref,
-                              () => ref.read(
-                                  activeTransitControllerProvider.notifier
-                              ).skipSegment(current.id)
+                              () => ref
+                                  .read(
+                                    activeTransitControllerProvider.notifier,
+                                  )
+                                  .skipSegment(current.id),
                             ),
-                            child: const Text('Skip this segment')
-                          )
-                        ]
-                      ]
-                    )
-                  )
-                )
+                            child: const Text('Skip this segment'),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
               ] else ...[
                 Card(
                   child: Padding(
@@ -218,18 +218,18 @@ class ActiveTransitPage extends ConsumerWidget {
                             if (context.mounted) context.go('/logs');
                           },
                           icon: const Icon(Icons.check),
-                          label: const Text('Complete commute')
-                        )
-                      ]
-                    )
-                  )
-                )
+                          label: const Text('Complete commute'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ],
               const SizedBox(height: 20),
               Text(
                 'Route progress',
                 style: Theme.of(context).textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w700)
+                    ?.copyWith(fontWeight: AppFontWeights.bold),
               ),
               const SizedBox(height: 10),
               Card(
@@ -244,22 +244,22 @@ class ActiveTransitPage extends ConsumerWidget {
                       )
                         TimelineRow(
                           segment: transit.segments[index],
-                          isLast: index == transit.segments.length - 1
-                        )
-                    ]
-                  )
-                )
+                          isLast: index == transit.segments.length - 1,
+                        ),
+                    ],
+                  ),
+                ),
               ),
               const SizedBox(height: 12),
               TextButton.icon(
                 onPressed: () => context.go('/schedules'),
                 icon: const Icon(Icons.edit_road),
-                label: const Text('View schedules')
-              )
-            ]
+                label: const Text('View schedules'),
+              ),
+            ],
           );
-        }
-      )
+        },
+      ),
     );
   }
 
@@ -290,26 +290,27 @@ class ActiveTransitPage extends ConsumerWidget {
       builder: (context) => AlertDialog(
         title: const Text('Reset this commute?'),
         content: const Text(
-          'All segment timestamps and progress will be reset to unstarted. The commute remains active.'
+          'All segment timestamps and progress will be reset to unstarted. The commute remains active.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep progress')
+            child: const Text('Keep progress'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Reset commute')
-          )
-        ]
-      )
+            child: const Text('Reset commute'),
+          ),
+        ],
+      ),
     );
     if (confirmed != true || !context.mounted) return;
     await runAction(
       context,
       ref,
-      () => ref.read(activeTransitControllerProvider.notifier)
-        .resetCommute(transitLogId)
+      () => ref
+          .read(activeTransitControllerProvider.notifier)
+          .resetCommute(transitLogId),
     );
   }
 
@@ -328,14 +329,14 @@ class ActiveTransitPage extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep going')
+            child: const Text('Keep going'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Cancel commute')
-          )
-        ]
-      )
+            child: const Text('Cancel commute'),
+          ),
+        ],
+      ),
     );
     if (confirmed != true || !context.mounted) return;
     await runAction(
@@ -353,7 +354,7 @@ class CommuteHeader extends ConsumerWidget {
     super.key,
     required this.scheduleId,
     required this.startedAt,
-    required this.segments
+    required this.segments,
   });
 
   final int? scheduleId;
@@ -375,7 +376,7 @@ class CommuteHeader extends ConsumerWidget {
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: Theme.of(context).textTheme.headlineSmall
-              ?.copyWith(fontWeight: FontWeight.w700)
+              ?.copyWith(fontWeight: AppFontWeights.bold),
         ),
         const SizedBox(height: 6),
         Wrap(
@@ -386,17 +387,17 @@ class CommuteHeader extends ConsumerWidget {
             TimeBadge(
               label: 'Started ${formatTime(startedAt)}',
               backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-              foregroundColor: Theme.of(context).colorScheme.onPrimaryContainer
+              foregroundColor: Theme.of(context).colorScheme.onPrimaryContainer,
             ),
             Text(
               '· $segments ${segments == 1 ? 'segment' : 'segments'}',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant
-              )
-            )
-          ]
-        )
-      ]
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -405,7 +406,7 @@ Future<void> adjustCommuteStartTime(
   BuildContext context,
   WidgetRef ref,
   int transitLogId,
-  DateTime currentStartedAt
+  DateTime currentStartedAt,
 ) async {
   final initialTime = TimeOfDay.fromDateTime(currentStartedAt);
   final picked = await showTimePicker(
@@ -419,7 +420,7 @@ Future<void> adjustCommuteStartTime(
     currentStartedAt.month,
     currentStartedAt.day,
     picked.hour,
-    picked.minute
+    picked.minute,
   );
 
   try {
@@ -428,19 +429,14 @@ Future<void> adjustCommuteStartTime(
         .updateCommuteStartedAt(transitLogId, newDateTime);
   } catch (error) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.toString()))
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.toString())));
     }
   }
 }
 
 class TimelineRow extends ConsumerWidget {
-  const TimelineRow({
-    super.key,
-    required this.segment,
-    required this.isLast
-  });
+  const TimelineRow({super.key, required this.segment, required this.isLast});
 
   final TransitSegmentLog segment;
   final bool isLast;
@@ -456,12 +452,12 @@ class TimelineRow extends ConsumerWidget {
     final isSkipped = status == SegmentLogStatus.skipped;
     final isInTransit = status == SegmentLogStatus.inTransit;
     final colorScheme = Theme.of(context).colorScheme;
-    final modeColor = AppColors.transportModeColor(mode);
+    final modeColor = AppColors.transportModeColor(mode, colorScheme);
     final statusText = switch (status) {
       SegmentLogStatus.completed => 'Completed',
       SegmentLogStatus.inTransit => 'In transit',
       SegmentLogStatus.skipped => 'Skipped',
-      _ => 'Upcoming',
+      _ => 'Upcoming'
     };
 
     final hasMenu = isInTransit || isDone || isSkipped;
@@ -497,7 +493,7 @@ class TimelineRow extends ConsumerWidget {
                     height: 36,
                     width: 2,
                     margin: const EdgeInsets.symmetric(vertical: 4),
-                    color: colorScheme.outlineVariant
+                    color: colorScheme.outlineVariant,
                   )
               ]
             )
@@ -520,7 +516,7 @@ class TimelineRow extends ConsumerWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(fontWeight: FontWeight.w600)
+                                ?.copyWith(fontWeight: AppFontWeights.semiBold)
                           )
                         ),
                         if (hasMenu)
@@ -531,27 +527,27 @@ class TimelineRow extends ConsumerWidget {
                             onSelected: (action) {
                               switch (action) {
                                 case SegmentAction.undoBoard:
-                                  ref
-                                      .read(activeTransitControllerProvider.notifier)
+                                  ref.read(activeTransitControllerProvider.notifier)
                                       .undoBoardSegment(segment.id);
                                   break;
                                 case SegmentAction.resetSegment:
-                                  _confirmResetSegment(context, ref, segment.id);
+                                  confirmResetSegment(context,
+                                      ref,
+                                      segment.id
+                                  );
                                   break;
                                 case SegmentAction.editBoardTime:
-                                  _adjustTimestamp(
-                                    context: context,
-                                    ref: ref,
-                                    segment: segment,
-                                    isBoard: true
+                                  adjustTimestamp(context: context,
+                                      ref: ref,
+                                      segment: segment,
+                                      isBoard: true
                                   );
                                   break;
                                 case SegmentAction.editAlightTime:
-                                  _adjustTimestamp(
-                                    context: context,
-                                    ref: ref,
-                                    segment: segment,
-                                    isBoard: false
+                                  adjustTimestamp(context: context,
+                                      ref: ref,
+                                      segment: segment,
+                                      isBoard: false
                                   );
                                   break;
                               }
@@ -617,9 +613,7 @@ class TimelineRow extends ConsumerWidget {
                   ),
                   if (boardedAt != null || alightedAt != null) ...[
                     const SizedBox(height: 6),
-                    TimeBadge(
-                      label: formatBoardAlight(boardedAt, alightedAt)
-                    )
+                    TimeBadge(label: formatBoardAlight(boardedAt, alightedAt))
                   ]
                 ]
               )
@@ -630,12 +624,10 @@ class TimelineRow extends ConsumerWidget {
     );
   }
 
-  Future<void> _adjustTimestamp({
-    required BuildContext context,
-    required WidgetRef ref,
-    required TransitSegmentLog segment,
-    required bool isBoard
-  }) async {
+  Future<void> adjustTimestamp({required BuildContext context,
+      required WidgetRef ref,
+      required TransitSegmentLog segment,
+      required bool isBoard}) async {
     final current = isBoard ? segment.boardedAt : segment.alightedAt;
     final initialDateTime = current ?? DateTime.now();
     final initialTime = TimeOfDay.fromDateTime(initialDateTime);
@@ -664,14 +656,12 @@ class TimelineRow extends ConsumerWidget {
           );
     } catch (error) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.toString()))
-        );
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
       }
     }
   }
 
-  Future<void> _confirmResetSegment(
+  Future<void> confirmResetSegment(
     BuildContext context,
     WidgetRef ref,
     int segmentId
@@ -702,9 +692,7 @@ class TimelineRow extends ConsumerWidget {
           .resetSegment(segmentId);
     } catch (error) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.toString()))
-        );
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
       }
     }
   }

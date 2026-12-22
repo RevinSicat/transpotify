@@ -1,19 +1,18 @@
 import 'package:flutter/material.dart';
 
 abstract final class AppColors {
-  static const _modeColors = <String, Color>{
-    'walk': Color(0xFF2E7D32),
-    'bus': Color(0xFF1565C0),
-    'train': Color(0xFF6A1B9A),
-    'minibus': Color(0xFF00838F),
-    'car': Color(0xFFEF6C00),
-    'motorcycle': Color(0xFFC62828),
-    'bike': Color(0xFF558B2F),
-    'other': Color(0xFF546E7A),
-  };
-
-  static Color transportModeColor(String mode) =>
-      _modeColors[mode.trim().toLowerCase()] ?? _modeColors['other']!;
+  static Color transportModeColor(String mode, ColorScheme colors) {
+    return switch (mode.trim().toLowerCase()) {
+      'walk' => colors.primary,
+      'bus' => colors.secondary,
+      'train' => colors.tertiary,
+      'minibus' => colors.primaryContainer,
+      'car' => colors.secondaryContainer,
+      'motorcycle' => colors.error,
+      'bike' => colors.tertiaryContainer,
+      _ => colors.outline
+    };
+  }
 
   static IconData transportModeIcon(String mode) {
     return switch (mode.trim().toLowerCase()) {
