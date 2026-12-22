@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/database/schedule/dao/schedule_dao.dart';
+
 /// Result of comparing a schedule's planned duration with what actually happened.
 ///
 /// Sign convention: [varianceMinutes] = average − expected, so a NEGATIVE value
@@ -126,6 +128,135 @@ abstract final class CommonUtilities {
     if (hour < 12) return 'Good morning!';
     if (hour < 17) return 'Good afternoon!';
     return 'Good evening!';
+  }
+
+  /// --- Schedule Sorting ---
+
+  /// Computes the time (in minutes from [now]) until the next upcoming (or in-progress)
+  /// occurrence of a schedule.
+  ///
+  /// Returns:
+  /// - A negative value if the schedule is currently in progress.
+  /// - `0` if the schedule starts right now.
+  /// - A positive value representing minutes from [now] to the start of the next occurrence.
+  /// - [double.infinity] if [daysOfWeek] is empty or time strings cannot be parsed.
+  static double minutesUntilNextOccurrence({required String targetStartTime,
+      required String targetArrivalTime,
+      required List<int> daysOfWeek,
+      required DateTime now}) {
+    if (daysOfWeek.isEmpty) {
+      return double.infinity;
+    }
+
+    int startMinutes;
+    int arrivalMinutes;
+
+    try {
+      startMinutes = parseHHmmToMinutes(targetStartTime);
+      arrivalMinutes = parseHHmmToMinutes(targetArrivalTime);
+    } catch (_) {
+      return double.infinity;
+    }
+
+    final nowTimeMinutes = now.hour * 60 + now.minute;
+    final currentWeekday = now.weekday;
+
+    // 1. Check if yesterday's overnight schedule is currently in progress
+    final yesterdayWeekday = currentWeekday == 1 ? 7 : currentWeekday - 1;
+    if (daysOfWeek.contains(yesterdayWeekday) && arrivalMinutes < startMinutes) {
+      if (nowTimeMinutes <= arrivalMinutes) {
+        // In progress from yesterday's start
+        return -((1440 - startMinutes) + nowTimeMinutes).toDouble();
+      }
+    }
+
+    // 2. Check today (offset 0)
+    if (daysOfWeek.contains(currentWeekday)) {
+      if (nowTimeMinutes <= startMinutes) {
+        // Upcoming today
+        return (startMinutes - nowTimeMinutes).toDouble();
+      } else {
+        // Start time has passed today. Check if it is currently in progress.
+        final isInProgressToday = arrivalMinutes >= startMinutes ? (nowTimeMinutes <= arrivalMinutes)
+            : true; // Overnight commute that started today
+        if (isInProgressToday) {
+          return (startMinutes - nowTimeMinutes).toDouble(); // Negative value
+        }
+      }
+    }
+
+    // 3. Find the next scheduled day from tomorrow (offset 1) to offset 7
+    for (var offset = 1; offset <= 7; offset++) {
+      final nextWeekday = ((currentWeekday - 1 + offset) % 7) + 1;
+      if (daysOfWeek.contains(nextWeekday)) {
+        return (offset * 1440 + (startMinutes - nowTimeMinutes)).toDouble();
+      }
+    }
+
+    return double.infinity;
+  }
+
+  /// Sorts schedule cards chronologically based on [now]:
+  /// 1. Pinned active commute (matching [activeCommuteScheduleId]) always appears first.
+  /// 2. Active schedules (`isActive == true`) appear before inactive schedules.
+  /// 3. Chronological distance relative to [now]:
+  ///    - Today's in-progress schedules
+  ///    - Today's upcoming schedules
+  ///    - Later schedules in the week (wrapping around)
+  /// 4. Inactive schedules (`isActive == false`) ordered chronologically after active ones.
+  /// 5. Tie-breakers: earlier start time, then schedule ID.
+  static List<ScheduleWithSegments> sortSchedules({required List<ScheduleWithSegments> schedules,
+      required DateTime now,
+      int? activeCommuteScheduleId}) {
+    final copy = List<ScheduleWithSegments>.from(schedules);
+    copy.sort((a, b) {
+      // 1. Pinned active commute always comes first
+      final aIsActiveCommute = activeCommuteScheduleId != null &&
+          a.schedule.id == activeCommuteScheduleId;
+      final bIsActiveCommute = activeCommuteScheduleId != null &&
+          b.schedule.id == activeCommuteScheduleId;
+      if (aIsActiveCommute != bIsActiveCommute) {
+        return aIsActiveCommute ? -1 : 1;
+      }
+
+      // 2. Active schedules come before inactive schedules
+      if (a.schedule.isActive != b.schedule.isActive) {
+        return a.schedule.isActive ? -1 : 1;
+      }
+
+      // 3. Chronological distance to next occurrence
+      final aTime = minutesUntilNextOccurrence(targetStartTime: a.schedule.targetStartTime,
+          targetArrivalTime: a.schedule.targetArrivalTime,
+          daysOfWeek: a.schedule.daysOfWeek,
+          now: now
+      );
+      final bTime = minutesUntilNextOccurrence(targetStartTime: b.schedule.targetStartTime,
+          targetArrivalTime: b.schedule.targetArrivalTime,
+          daysOfWeek: b.schedule.daysOfWeek,
+          now: now
+      );
+
+      if (aTime != bTime) {
+        return aTime.compareTo(bTime);
+      }
+
+      // 4. Tie-breakers: targetStartTime, then id
+      int aStart = 0;
+      int bStart = 0;
+      try {
+        aStart = parseHHmmToMinutes(a.schedule.targetStartTime);
+      } catch (_) {}
+      try {
+        bStart = parseHHmmToMinutes(b.schedule.targetStartTime);
+      } catch (_) {}
+
+      if (aStart != bStart) {
+        return aStart.compareTo(bStart);
+      }
+
+      return a.schedule.id.compareTo(b.schedule.id);
+    });
+    return copy;
   }
 
   /// --- UI Feedback ---

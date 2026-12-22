@@ -17,20 +17,29 @@ class HomePage extends ConsumerStatefulWidget {
   ConsumerState<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends ConsumerState<HomePage> {
+class _HomePageState extends ConsumerState<HomePage> with WidgetsBindingObserver {
   late final PageController _pageController;
   int _selectedIndex = 0;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _pageController = PageController(viewportFraction: 0.94);
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _pageController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      setState(() {});
+    }
   }
 
   @override
@@ -55,11 +64,16 @@ class _HomePageState extends ConsumerState<HomePage> {
           message: 'Could not load schedules: $error',
           onRetry: () => ref.invalidate(schedulesProvider)
         ),
-        data: (items) {
-          if (items.isEmpty) return const _NoSchedules();
+        data: (rawItems) {
+          if (rawItems.isEmpty) return const _NoSchedules();
+          final activeLog = activeTransit.asData?.value?.log;
+          final items = CommonUtilities.sortSchedules(
+            schedules: rawItems,
+            now: DateTime.now(),
+            activeCommuteScheduleId: activeLog?.scheduleId,
+          );
           final index = _selectedIndex.clamp(0, items.length - 1);
           final selected = items[index];
-          final activeLog = activeTransit.asData?.value?.log;
 
           return RefreshIndicator(
             onRefresh: () async {
@@ -182,11 +196,11 @@ class _HomePageState extends ConsumerState<HomePage> {
 }
 
 class HomeScheduleCard extends ConsumerWidget {
-  const HomeScheduleCard({
-    required this.schedule,
-    required this.isCurrentCommute,
-    required this.hasOtherActiveCommute,
-    required this.onCommutePressed
+  const HomeScheduleCard({required this.schedule,
+      required this.isCurrentCommute,
+      required this.hasOtherActiveCommute,
+      required this.onCommutePressed,
+      super.key
   });
 
   final ScheduleWithSegments schedule;
@@ -278,7 +292,9 @@ class HomeScheduleCard extends ConsumerWidget {
 }
 
 class CommuteMetrics extends ConsumerWidget {
-  const CommuteMetrics({required this.schedule});
+  const CommuteMetrics({required this.schedule,
+      super.key
+  });
 
   final ScheduleWithSegments schedule;
 
