@@ -64,7 +64,7 @@ void main() {
     expect(title.overflow, TextOverflow.ellipsis);
 
     expect(find.text('Avg. 42 min'), findsOneWidget);
-    expect(find.text('18 mins less than expected time'), findsOneWidget);
+    expect(find.text('18 mins Earlier'), findsOneWidget);
     expect(find.byIcon(Icons.schedule), findsOneWidget);
     expect(find.text('8:00 AM'), findsOneWidget);
     expect(find.byIcon(Icons.arrow_forward), findsOneWidget);

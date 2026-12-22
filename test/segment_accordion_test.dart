@@ -117,9 +117,11 @@ void main() {
     expect(find.byIcon(Icons.directions_transit), findsOneWidget);
 
     final busIcon = tester.widget<Icon>(find.byIcon(Icons.directions_bus));
-    expect(busIcon.color, AppColors.transportModeColor('bus'));
+    final colors = Theme.of(tester.element(find.byType(SegmentAccordion)))
+        .colorScheme;
+    expect(busIcon.color, AppColors.transportModeColor('bus', colors));
     final trainIcon = tester.widget<Icon>(find.byIcon(Icons.train));
-    expect(trainIcon.color, AppColors.transportModeColor('train'));
+    expect(trainIcon.color, AppColors.transportModeColor('train', colors));
 
     final longName = tester.widget<Text>(
       find.text('Walk to the downtown central station entrance'),

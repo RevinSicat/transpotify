@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/database/schedule/dao/schedule_dao.dart';
+import '../theme/app_theme.dart';
 import '../theme/app_colors.dart';
 
 class SegmentAccordion extends StatelessWidget {
@@ -32,8 +33,8 @@ class SegmentAccordion extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
+            fontWeight: AppFontWeights.bold
+          )
         ),
         subtitle: Text(
           segments.isEmpty
@@ -41,26 +42,23 @@ class SegmentAccordion extends StatelessWidget {
               : '${segments.length} ${segments.length == 1 ? 'segment' : 'segments'}'
                     ' · ${_formatDuration(totalMinutes.round())}',
           maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+          overflow: TextOverflow.ellipsis
         ),
-        children: segments.isEmpty
-            ? [
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text('No segments in this schedule yet.'),
-                  ),
-                ),
-              ]
-            : [
-                for (var index = 0; index < segments.length; index++)
-                  _SegmentRow(
-                    segment: segments[index],
-                    isLast: index == segments.length - 1,
-                  ),
-              ],
-      ),
+        children: segments.isEmpty ? [const Padding(
+            padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text('No segments in this schedule yet.')
+            )
+          )]
+          : [
+            for (var index = 0; index < segments.length; index++)
+              _SegmentRow(
+                segment: segments[index],
+                isLast: index == segments.length - 1,
+              )
+          ]
+      )
     );
   }
 
@@ -85,10 +83,11 @@ class _SegmentRow extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final modeColor = AppColors.transportModeColor(
       segment.segment.transportMode,
+      colors
     );
     final durationText = segment.averageMinutes == null
-        ? 'Est. ${_formatDuration(segment.segment.estimatedDurationMinutes)}'
-        : 'Avg. ${_formatDuration(segment.averageMinutes!.round())}';
+        ? 'Est. ${formatDuration(segment.segment.estimatedDurationMinutes)}'
+        : 'Avg. ${formatDuration(segment.averageMinutes!.round())}';
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -105,24 +104,24 @@ class _SegmentRow extends StatelessWidget {
                   height: 30,
                   decoration: BoxDecoration(
                     color: modeColor.withValues(alpha: 0.12),
-                    shape: BoxShape.circle,
+                    shape: BoxShape.circle
                   ),
                   alignment: Alignment.center,
                   child: Icon(
                     AppColors.transportModeIcon(segment.segment.transportMode),
                     size: 17,
-                    color: modeColor,
-                  ),
+                    color: modeColor
+                  )
                 ),
                 if (!isLast)
                   Container(
                     width: 2,
                     height: 28,
                     margin: const EdgeInsets.only(top: 3),
-                    color: colors.outlineVariant,
-                  ),
-              ],
-            ),
+                    color: colors.outlineVariant
+                  )
+              ]
+            )
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -139,21 +138,21 @@ class _SegmentRow extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
+                            fontWeight: AppFontWeights.semiBold
+                          )
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          _labelMode(segment.segment.transportMode),
+                          labelMode(segment.segment.transportMode),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: modeColor,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
+                            fontWeight: AppFontWeights.semiBold
+                          )
+                        )
+                      ]
+                    )
                   ),
                   const SizedBox(width: 8),
                   Text(
@@ -163,25 +162,25 @@ class _SegmentRow extends StatelessWidget {
                     textAlign: TextAlign.end,
                     style: theme.textTheme.labelMedium?.copyWith(
                       color: colors.onSurfaceVariant,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
+                      fontWeight: AppFontWeights.semiBold
+                    )
+                  )
+                ]
+              )
+            )
+          )
+        ]
+      )
     );
   }
 
-  static String _labelMode(String mode) {
+  static String labelMode(String mode) {
     final normalized = mode.trim().toLowerCase();
     if (normalized.isEmpty) return 'Other';
     return '${normalized[0].toUpperCase()}${normalized.substring(1)}';
   }
 
-  static String _formatDuration(int minutes) {
+  static String formatDuration(int minutes) {
     final hours = minutes ~/ 60;
     final remainingMinutes = minutes % 60;
     if (hours == 0) return '$remainingMinutes min';

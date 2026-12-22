@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
+
 class TimeBadge extends StatelessWidget {
   const TimeBadge({
     required this.label,
@@ -38,7 +40,7 @@ class TimeBadge extends StatelessWidget {
             label,
             style: theme.textTheme.labelSmall?.copyWith(
               color: fg,
-              fontWeight: FontWeight.w600
+              fontWeight: AppFontWeights.semiBold
             )
           )
         ]

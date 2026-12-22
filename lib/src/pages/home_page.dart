@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../common/theme/app_theme.dart';
 import '../common/utils/common_utilities.dart';
 import '../common/widgets/schedule_card.dart';
 import '../common/widgets/segment_accordion.dart';
@@ -44,15 +45,15 @@ class _HomePageState extends ConsumerState<HomePage> {
           IconButton(
             tooltip: 'Commute history',
             onPressed: () => context.go('/logs'),
-            icon: const Icon(Icons.history),
-          ),
-        ],
+            icon: const Icon(Icons.history)
+          )
+        ]
       ),
       body: schedules.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => _LoadError(
           message: 'Could not load schedules: $error',
-          onRetry: () => ref.invalidate(schedulesProvider),
+          onRetry: () => ref.invalidate(schedulesProvider)
         ),
         data: (items) {
           if (items.isEmpty) return const _NoSchedules();
@@ -71,12 +72,12 @@ class _HomePageState extends ConsumerState<HomePage> {
                 Text(
                   CommonUtilities.getGreeting(),
                   style: Theme.of(context).textTheme.headlineSmall
-                      ?.copyWith(fontWeight: FontWeight.w700),
+                      ?.copyWith(fontWeight: AppFontWeights.bold)
                 ),
                 const SizedBox(height: 4),
                 Text(
                   'Choose a schedule to plan your commute.',
-                  style: Theme.of(context).textTheme.bodyMedium,
+                  style: Theme.of(context).textTheme.bodyMedium
                 ),
                 const SizedBox(height: 16),
                 SizedBox(
@@ -92,18 +93,18 @@ class _HomePageState extends ConsumerState<HomePage> {
                       final item = items[cardIndex];
                       return Padding(
                         padding: const EdgeInsets.only(right: 10, bottom: 4),
-                        child: _HomeScheduleCard(
+                        child: HomeScheduleCard(
                           schedule: item,
                           isCurrentCommute:
                               activeLog?.scheduleId == item.schedule.id,
                           hasOtherActiveCommute: activeLog != null &&
                               activeLog.scheduleId != item.schedule.id,
                           onCommutePressed: () =>
-                              _startOrResume(item.schedule.id, activeLog?.id),
-                        ),
+                              startOrResume(item.schedule.id, activeLog?.id)
+                        )
                       );
-                    },
-                  ),
+                    }
+                  )
                 ),
                 if (items.length > 1) ...[
                   const SizedBox(height: 10),
@@ -120,44 +121,44 @@ class _HomePageState extends ConsumerState<HomePage> {
                             color: dot == index
                                 ? Theme.of(context).colorScheme.primary
                                 : Theme.of(context).colorScheme.outlineVariant,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ),
-                    ],
-                  ),
+                            borderRadius: BorderRadius.circular(8)
+                          )
+                        )
+                    ]
+                  )
                 ],
                 const SizedBox(height: 24),
                 Text(
                   'Commute overview',
                   style: Theme.of(context).textTheme.titleLarge
-                      ?.copyWith(fontWeight: FontWeight.w700),
+                      ?.copyWith(fontWeight: AppFontWeights.bold)
                 ),
                 const SizedBox(height: 10),
-                _CommuteMetrics(schedule: selected),
+                CommuteMetrics(schedule: selected),
                 const SizedBox(height: 14),
                 _SegmentOverview(schedule: selected),
                 const SizedBox(height: 16),
                 OutlinedButton.icon(
                   onPressed: () => context.go('/schedules'),
                   icon: const Icon(Icons.edit_road),
-                  label: const Text('Manage schedules'),
-                ),
-              ],
-            ),
+                  label: const Text('Manage schedules')
+                )
+              ]
+            )
           );
-        },
-      ),
+        }
+      )
     );
   }
 
-  Future<void> _startOrResume(int scheduleId, int? activeLogId) async {
+  Future<void> startOrResume(int scheduleId, int? activeLogId) async {
     if (activeLogId != null) {
       final active = ref.read(activeTransitProvider).asData?.value;
       if (active?.log.scheduleId != scheduleId) {
         _showError(
           StateError(
-            'Finish or cancel the current commute before starting another.',
-          ),
+            'Finish or cancel the current commute before starting another.'
+          )
         );
         return;
       }
@@ -166,8 +167,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     }
 
     try {
-      await ref
-          .read(activeTransitControllerProvider.notifier)
+      await ref.read(activeTransitControllerProvider.notifier)
           .startCommute(scheduleId);
       if (mounted) context.go('/active');
     } catch (error) {
@@ -177,17 +177,16 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   void _showError(Object error) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(error.toString())));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
   }
 }
 
-class _HomeScheduleCard extends ConsumerWidget {
-  const _HomeScheduleCard({
+class HomeScheduleCard extends ConsumerWidget {
+  const HomeScheduleCard({
     required this.schedule,
     required this.isCurrentCommute,
     required this.hasOtherActiveCommute,
-    required this.onCommutePressed,
+    required this.onCommutePressed
   });
 
   final ScheduleWithSegments schedule;
@@ -205,9 +204,9 @@ class _HomeScheduleCard extends ConsumerWidget {
         child: Center(
           child: Padding(
             padding: const EdgeInsets.all(16),
-            child: Text('Could not load commute averages: $error'),
-          ),
-        ),
+            child: Text('Could not load commute averages: $error')
+          )
+        )
       ),
       data: (value) => ScheduleCard(
         schedule: schedule,
@@ -215,15 +214,14 @@ class _HomeScheduleCard extends ConsumerWidget {
         isCurrentCommute: isCurrentCommute,
         hasOtherActiveCommute: hasOtherActiveCommute,
         onCommutePressed: (_) => onCommutePressed(),
-        onActionSelected: (action) => _handleAction(context, ref, action),
-      ),
+        onActionSelected: (action) => handleAction(context, ref, action)
+      )
     );
   }
 
-  Future<void> _handleAction(
-    BuildContext context,
-    WidgetRef ref,
-    ScheduleCardAction action,
+  Future<void> handleAction(BuildContext context,
+      WidgetRef ref,
+      ScheduleCardAction action
   ) async {
     if (action == ScheduleCardAction.edit) {
       context.go('/schedules');
@@ -243,7 +241,7 @@ class _HomeScheduleCard extends ConsumerWidget {
           final active = ref.read(activeTransitProvider).asData?.value;
           if (active?.log.scheduleId == schedule.schedule.id) {
             throw StateError(
-              'Cancel the active commute before deleting its schedule.',
+              'Cancel the active commute before deleting its schedule.'
             );
           }
           final confirmed = await showDialog<bool>(
@@ -254,13 +252,13 @@ class _HomeScheduleCard extends ConsumerWidget {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(context, false),
-                  child: const Text('Keep schedule'),
+                  child: const Text('Keep schedule')
                 ),
                 FilledButton(
                   onPressed: () => Navigator.pop(context, true),
-                  child: const Text('Delete'),
-                ),
-              ],
+                  child: const Text('Delete')
+                )
+              ]
             ),
           );
           if (confirmed == true) {
@@ -279,8 +277,8 @@ class _HomeScheduleCard extends ConsumerWidget {
   }
 }
 
-class _CommuteMetrics extends ConsumerWidget {
-  const _CommuteMetrics({required this.schedule});
+class CommuteMetrics extends ConsumerWidget {
+  const CommuteMetrics({required this.schedule});
 
   final ScheduleWithSegments schedule;
 
@@ -300,26 +298,26 @@ class _CommuteMetrics extends ConsumerWidget {
                 Expanded(
                   child: _MetricValue(
                     label: 'Expected',
-                    value: '${value.expectedMinutes} min',
-                  ),
+                    value: '${value.expectedMinutes} min'
+                  )
                 ),
                 Expanded(
                   child: _MetricValue(
                     label: 'Historical average',
-                    value: avg == null ? 'No data' : '${avg.round()} min',
-                  ),
+                    value: avg == null ? 'No data' : '${avg.round()} min'
+                  )
                 ),
                 Expanded(
                   child: _MetricValue(
                     label: 'Completed trips',
-                    value: '${value.sampleCount}',
-                  ),
-                ),
-              ],
+                    value: '${value.sampleCount}'
+                  )
+                )
+              ]
             );
           },
-        ),
-      ),
+        )
+      )
     );
   }
 }
@@ -342,7 +340,7 @@ class _MetricValue extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: Theme.of(context).textTheme.titleMedium
-              ?.copyWith(fontWeight: FontWeight.w700),
+              ?.copyWith(fontWeight: AppFontWeights.bold),
         ),
       ],
     );
